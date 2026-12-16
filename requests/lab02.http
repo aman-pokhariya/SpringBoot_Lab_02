@@ -1,0 +1,150 @@
+# Peer Tutoring Exchange | Lab 2
+# In VS Code with REST Client, click Send Request from top to bottom.
+# Start with a fresh lab database. For another run, change both sample emails
+# (use the same new address in different cases). Keep the two POST response IDs.
+@base = http://localhost:8080/api
+@profileId = {{createProfile.response.body.$.id}}
+@listingId = {{createListing.response.body.$.id}}
+@missingId = 999999999
+
+### 01. Create a profile — 201, generated id and four profile fields
+# @name createProfile
+POST {{base}}/profiles
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "asha@example.test",
+  "bio": "Teaches Java to beginners",
+  "tags": ["java"]
+}
+
+### 02. Duplicate email, different case — 409
+POST {{base}}/profiles
+Content-Type: application/json
+
+{
+  "name": "Another Tutor",
+  "email": "ASHA@example.test",
+  "bio": "Teaches data structures",
+  "tags": []
+}
+
+### 03. List profiles — 200, Asha appears once
+GET {{base}}/profiles
+
+### 04. Read the profile — 200, same id as step 01
+GET {{base}}/profiles/{{profileId}}
+
+### 05. Match a trimmed tag ignoring case — 200, includes Asha
+GET {{base}}/profiles/search?tag=%20JaVa%20
+
+### 06. Partial tag — 200, [] on a fresh database
+GET {{base}}/profiles/search?tag=jav
+
+### 07. Full profile update — 200, same id and both tags
+PUT {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "{{createProfile.response.body.$.email}}",
+  "bio": "Teaches Java and SQL",
+  "tags": ["java", "sql"]
+}
+
+### 08. Change only bio — 200, id, name, email and both tags stay as in step 07
+PATCH {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{"bio": "Available on weekends"}
+
+### 09. Create an offer — 201, generated id and numeric ownerId, no nested profile
+# @name createListing
+POST {{base}}/listings
+Content-Type: application/json
+
+{
+  "title": "Java collections practice",
+  "description": "Beginner exercises on lists and maps",
+  "tags": ["collections"],
+  "ownerId": {{profileId}}
+}
+
+### 10. List offers — 200, includes the new listing
+GET {{base}}/listings
+
+### 11. Read the listing — 200, same id as step 09
+GET {{base}}/listings/{{listingId}}
+
+### 12. Search by tag — 200, includes the listing once
+GET {{base}}/listings/search?tag=CoLLeCtIoNs
+
+### 13. A title word alone does not match a tag — 200, [] on a fresh database
+GET {{base}}/listings/search?tag=java
+
+### 14. Find this owner's listings — 200, includes step 09
+GET {{base}}/listings/by-owner/{{profileId}}
+
+### 15. Full listing update — 200, same id, new title, description and tags
+PUT {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{
+  "title": "Java lists and maps",
+  "description": "Practice with ArrayList and HashMap",
+  "tags": ["collections", "java"],
+  "ownerId": {{profileId}}
+}
+
+### 16. Change only description — 200, id, title, tags and ownerId stay as in step 15
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"description": "Weekend practice session"}
+
+### 17. Incomplete PUT without tags — 400
+PUT {{base}}/profiles/{{profileId}}
+Content-Type: application/json
+
+{
+  "name": "Asha Rao",
+  "email": "{{createProfile.response.body.$.email}}",
+  "bio": "Should not be saved"
+}
+
+### 18. Explicit null in PATCH — 400, existing description stays unchanged
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"description": null}
+
+### 19. Missing ownerId — 400
+POST {{base}}/listings
+Content-Type: application/json
+
+{"title": "SQL basics", "description": "Learn simple queries", "tags": ["sql"]}
+
+### 20. Unknown owner — 404, listing keeps its original owner
+PATCH {{base}}/listings/{{listingId}}
+Content-Type: application/json
+
+{"ownerId": {{missingId}}}
+
+### 21. Unknown profile — 404
+GET {{base}}/profiles/{{missingId}}
+
+### 22. Unknown listing — 404
+GET {{base}}/listings/{{missingId}}
+
+### 23. Unknown owner lookup — 404
+GET {{base}}/listings/by-owner/{{missingId}}
+
+### 24. Restart check — save both actual IDs, then stop and restart the app with the same database.
+# If REST Client has lost the named responses, replace the values of @profileId
+# and @listingId above with the saved numbers. Run only steps 24–25 after restart.
+# Expect 200, "Available on weekends", tags java and sql, original name and email.
+GET {{base}}/profiles/{{profileId}}
+
+### 25. Expect 200, "Java lists and maps", "Weekend practice session", both tags and the saved ownerId
+GET {{base}}/listings/{{listingId}}

@@ -1,0 +1,16 @@
+target/
+data/
+*.mv.db
+*.trace.db
+*.log
+.env
+.env.*
+application-local.properties
+.idea/
+.vscode/
+.github/modernize/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
